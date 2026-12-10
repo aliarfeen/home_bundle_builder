@@ -20,6 +20,16 @@ interface BuilderAccordionProps {
   onLearnMore: (product: Product) => void;
 }
 
+function getStepGridClasses(itemCount: number): string {
+  if (itemCount === 1) {
+    return 'grid grid-cols-1 gap-4 md:mx-auto md:max-w-xs xl:max-w-md';
+  }
+  if (itemCount === 2) {
+    return 'grid grid-cols-1 gap-4 md:mx-auto md:max-w-xl md:grid-cols-2 md:gap-4 xl:max-w-none';
+  }
+  return 'grid grid-cols-1 gap-4 md:grid-cols-5 md:gap-2.5 lg:gap-4 xl:grid-cols-2 xl:gap-4';
+}
+
 export function BuilderAccordion({
   steps,
   products,
@@ -37,7 +47,7 @@ export function BuilderAccordion({
   onLearnMore,
 }: BuilderAccordionProps) {
   return (
-    <div className="divide-y divide-border-default">
+    <div className="space-y-3">
       {steps.map((step) => {
         const isOpen = openStepId === step.id;
         const stepProducts = products.filter((p) => p.stepId === step.id);
@@ -48,7 +58,11 @@ export function BuilderAccordion({
         return (
           <section
             key={step.id}
-            className={isOpen ? 'rounded-xl bg-brand-tint px-4 pb-6 pt-3 sm:px-6' : 'px-2 py-1'}
+            className={
+              isOpen
+                ? 'rounded-xl bg-brand-tint px-4 pb-6 pt-3.5 sm:px-6'
+                : 'border-b border-border-default px-1'
+            }
           >
             <StepHeader
               step={step}
@@ -61,8 +75,8 @@ export function BuilderAccordion({
             />
 
             {isOpen && (
-              <div id={panelId} role="region" aria-labelledby={buttonId} className="mt-3">
-                <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-3 xl:gap-4">
+              <div id={panelId} role="region" aria-labelledby={buttonId} className="mt-1">
+                <div className={getStepGridClasses(stepProducts.length)}>
                   {stepProducts.map((product, index) => {
                     const activeVariantId = activeVariants[product.id];
                     const qtyKey = getQuantityKey(product.id, activeVariantId);
@@ -73,7 +87,7 @@ export function BuilderAccordion({
                         key={product.id}
                         className={
                           isLastOdd
-                            ? 'md:col-span-2 md:mx-auto md:w-[calc(50%-0.375rem)] xl:w-[calc(50%-0.5rem)]'
+                            ? 'xl:col-span-2 xl:mx-auto xl:w-[calc(50%-0.5rem)]'
                             : ''
                         }
                       >
@@ -98,7 +112,7 @@ export function BuilderAccordion({
                     <button
                       type="button"
                       onClick={onNextStep}
-                      className="rounded-lg border border-brand-purple bg-white px-5 py-2.5 text-sm font-semibold text-brand-purple transition-colors hover:bg-brand-purple hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-purple"
+                      className="rounded-lg border border-brand-purple bg-white px-6 py-2.5 text-xs font-semibold text-brand-purple transition-colors hover:bg-brand-purple hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-purple"
                     >
                       {step.nextButtonLabel}
                     </button>

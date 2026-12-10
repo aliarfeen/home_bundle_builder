@@ -59,26 +59,26 @@ export function ReviewPanel({
   return (
     <aside
       aria-labelledby="review-heading"
-      className="rounded-xl bg-brand-tint p-6 md:p-8 xl:p-6"
+      className="rounded-2xl bg-brand-tint p-6 md:p-8 lg:p-10 xl:rounded-xl xl:p-6"
     >
-      <div className="md:grid md:grid-cols-12 md:items-start md:gap-8 xl:block">
+      <div className="md:grid md:grid-cols-12 md:items-start md:gap-8 lg:gap-10 xl:block">
         {/* Left Column: Header + Itemized List + Shipping */}
         <div className="md:col-span-7">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-text-secondary">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-text-secondary md:hidden xl:block">
             Review
           </div>
           <h2
             id="review-heading"
-            className="mt-1 text-[22px] font-semibold leading-tight text-text-primary"
+            className="mt-1 text-[22px] font-semibold leading-tight text-text-primary md:mt-0 xl:mt-1"
           >
             Your security system
           </h2>
-          <p className="mt-1 text-xs leading-relaxed text-text-secondary">
+          <p className="mt-1.5 text-xs leading-relaxed text-text-secondary">
             Review your personalized protection system designed to keep what matters most safe.
           </p>
 
           {/* Grouped Line Items */}
-          <div className="mt-5 space-y-5">
+          <div className="mt-6 space-y-5">
             {reviewGroups.length === 0 ? (
               <p className="rounded-lg border border-dashed border-brand-border bg-white/60 p-4 text-center text-xs text-text-secondary">
                 Select cameras, plans, or sensors to build your system.
@@ -98,7 +98,7 @@ export function ReviewPanel({
                       return (
                         <li
                           key={item.key}
-                          className="flex items-center justify-between gap-2 py-2.5"
+                          className="flex items-center justify-between gap-3 py-2.5"
                         >
                           <div className="flex min-w-0 flex-1 items-center gap-2.5">
                             <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white p-1">
@@ -122,18 +122,18 @@ export function ReviewPanel({
                             itemName={item.displayName}
                           />
 
-                          <div className="w-16 shrink-0 text-right">
+                          <div className="flex shrink-0 flex-col items-end whitespace-nowrap text-right md:min-w-[6.75rem] md:flex-row md:items-baseline md:justify-end md:gap-2 xl:min-w-[4rem] xl:flex-col xl:items-end xl:gap-0">
                             {hasOriginal && (
-                              <div className="text-[11px] text-text-muted line-through">
+                              <span className="text-[11px] text-text-muted line-through md:text-xs xl:text-[11px]">
                                 {formatPrice(item.lineOriginalTotal)}
                                 {suffix}
-                              </div>
+                              </span>
                             )}
-                            <div className="text-xs font-semibold text-brand-purple">
+                            <span className="text-xs font-semibold text-brand-purple">
                               {item.lineTotal === 0
                                 ? 'FREE'
                                 : `${formatPrice(item.lineTotal)}${suffix}`}
-                            </div>
+                            </span>
                           </div>
                         </li>
                       );
@@ -165,63 +165,68 @@ export function ReviewPanel({
               <span className="text-xs font-medium text-text-primary">{shipping.label}</span>
             </div>
 
-            <div className="text-right">
+            <div className="flex flex-col items-end text-right md:flex-row md:items-baseline md:gap-2 xl:flex-col xl:items-end xl:gap-0">
               {isFreeShipping && shipping.price > 0 && (
-                <div className="text-[11px] text-text-muted line-through">
+                <span className="text-[11px] text-text-muted line-through md:text-xs xl:text-[11px]">
                   {formatPrice(shipping.price)}
-                </div>
+                </span>
               )}
-              <div className="text-xs font-semibold text-brand-purple">
+              <span className="text-xs font-semibold text-brand-purple">
                 {isFreeShipping || !hasShippableItems ? 'FREE' : formatPrice(totals.shippingCost)}
-              </div>
+              </span>
             </div>
           </div>
         </div>
 
         {/* Right Column: Guarantee + Financing + Total + Checkout */}
-        <div className="mt-6 md:col-span-5 md:mt-0 xl:mt-5">
+        <div className="mt-6 md:col-span-5 md:mt-2 lg:mt-4 xl:mt-5">
           {/* Tablet-only Guarantee Block */}
           <div className="hidden items-center gap-4 md:flex xl:hidden">
             <img
               src={guarantee.badgeImage}
               alt={guarantee.badgeAlt}
-              className="h-20 w-20 shrink-0 object-contain"
+              className="h-24 w-24 shrink-0 object-contain"
             />
             <div>
-              <h3 className="text-sm font-semibold text-text-primary">{guarantee.title}</h3>
-              <p className="mt-1 text-xs leading-relaxed text-text-secondary">{guarantee.body}</p>
+              <h3 className="text-[15px] font-semibold text-text-primary">{guarantee.title}</h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-text-secondary">
+                {guarantee.body}
+              </p>
             </div>
           </div>
 
           {/* Financing + Total (badge on the left for mobile & desktop sidebar) */}
-          <div className="flex items-center justify-between gap-3 md:mt-6 xl:mt-0">
+          <div className="flex items-center justify-between gap-3 md:mt-8 xl:mt-0">
             <img
               src={guarantee.badgeImage}
               alt={guarantee.badgeAlt}
               className="h-16 w-16 shrink-0 object-contain md:hidden xl:block"
             />
 
-            <div className="flex flex-1 flex-col items-end md:flex-row md:items-center md:justify-between xl:flex-col xl:items-end">
-              <span className="rounded-md bg-brand-purple px-2.5 py-0.5 text-[11px] font-medium text-white">
-                {formatFinancingLabel(financing.label, totals.grandTotal, financing.months)}
-              </span>
-              <div
-                className="mt-2 flex items-baseline gap-2 md:mt-0 xl:mt-2"
-                aria-live="polite"
-              >
-                {totals.originalGrandTotal > totals.grandTotal && (
-                  <span className="text-sm text-text-muted line-through">
-                    <span className="sr-only">Original price </span>
-                    {formatPrice(totals.originalGrandTotal)}
-                  </span>
-                )}
-                <span className="text-2xl font-bold tracking-tight text-brand-purple">
-                  <span className="sr-only">Total </span>
-                  {formatPrice(totals.grandTotal)}
+            <div className="flex flex-1 flex-col items-end">
+              <div className="flex w-full flex-col items-end md:flex-row md:items-center md:justify-between xl:flex-col xl:items-end">
+                <span className="rounded-md bg-brand-purple px-3 py-1 text-[11px] font-medium text-white md:text-xs xl:px-2.5 xl:py-0.5 xl:text-[11px]">
+                  {formatFinancingLabel(financing.label, totals.grandTotal, financing.months)}
                 </span>
+                <div
+                  className="mt-2 flex items-baseline gap-2 md:mt-0 xl:mt-2"
+                  aria-live="polite"
+                >
+                  {totals.originalGrandTotal > totals.grandTotal && (
+                    <span className="text-sm font-medium text-text-muted line-through md:text-lg xl:text-sm">
+                      <span className="sr-only">Original price </span>
+                      {formatPrice(totals.originalGrandTotal)}
+                    </span>
+                  )}
+                  <span className="text-2xl font-bold tracking-tight text-brand-purple md:text-[28px] xl:text-2xl">
+                    <span className="sr-only">Total </span>
+                    {formatPrice(totals.grandTotal)}
+                  </span>
+                </div>
               </div>
+
               {totals.recurringTotal > 0 && (
-                <div className="mt-0.5 text-[11px] font-medium text-text-secondary md:mt-0 xl:mt-0.5">
+                <div className="mt-1 text-[11px] font-medium text-text-secondary">
                   + {formatPrice(totals.recurringTotal)}
                   {recurringSuffix} plan, billed monthly
                 </div>
@@ -231,7 +236,7 @@ export function ReviewPanel({
 
           {/* Savings Callout */}
           {totals.totalSavings > 0 && (
-            <p className="mt-3 text-center text-xs font-semibold text-savings-green">
+            <p className="mt-4 text-center text-xs font-semibold text-savings-green">
               Congrats! You&apos;re saving {formatPrice(totals.totalSavings)} on your security
               bundle!
             </p>
@@ -242,7 +247,7 @@ export function ReviewPanel({
             type="button"
             onClick={onCheckout}
             disabled={totals.totalItemCount === 0}
-            className="mt-3 w-full rounded-lg bg-brand-purple py-3 text-sm font-semibold text-white transition-colors hover:bg-brand-purple-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-purple disabled:cursor-not-allowed disabled:opacity-50"
+            className="mt-3 w-full rounded-lg bg-brand-purple py-3.5 text-sm font-semibold text-white transition-colors hover:bg-brand-purple-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-purple disabled:cursor-not-allowed disabled:opacity-50 xl:py-3"
           >
             Checkout
           </button>
