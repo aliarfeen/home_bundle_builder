@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { applyQuantityMaximums, getMaxQuantityForKey } from '@shared/quantities';
 import type { BundleConfig, SavedSystem } from '@shared/types';
 import {
   fetchBundleConfig,
@@ -61,7 +62,9 @@ export function useBundleBuilder() {
 
         setConfig(loadedConfig);
         setActiveVariants(restoreActiveVariants(loadedConfig, saved?.activeVariants));
-        setQuantities(saved?.quantities ?? loadedConfig.initialQuantities);
+        setQuantities(
+          applyQuantityMaximums(loadedConfig.products, saved?.quantities ?? loadedConfig.initialQuantities)
+        );
         setOpenStepId(firstStep?.id ?? '');
       } catch (err) {
         if (!cancelled) {
@@ -87,9 +90,10 @@ export function useBundleBuilder() {
   const goToNextStep = useCallback(() => {
     if (!config) return;
     const currentIndex = config.steps.findIndex((s) => s.id === openStepId);
-    if (currentIndex !== -1 && currentIndex + 1 < config.steps.length) {
-      setOpenStepId(config.steps[currentIndex + 1].id);
-    }
+    const nextStep = currentIndex === -1 ? undefined : config.steps[currentIndex + 1];
+    if (!nextStep) return;
+    setOpenStepId(nextStep.id);
+    return nextStep.id;
   }, [config, openStepId]);
 
   const selectVariant = useCallback((productId: string, variantId: string) => {
@@ -108,14 +112,15 @@ export function useBundleBuilder() {
     [config, quantities]
   );
 
-  /** Single entry point for quantity changes; enforces required products. */
+  /** Enforces quantity limits and required products. */
   const updateQuantity = useCallback(
     (key: string, delta: number) => {
       if (!config) return;
       setQuantities((prev) => {
         const current = prev[key] ?? 0;
         const min = getMinQuantityForKey(key, config.products, prev);
-        const nextValue = Math.max(min, current + delta);
+        const max = getMaxQuantityForKey(key, config.products);
+        const nextValue = Math.max(min, Math.min(max, current + delta));
         if (nextValue === current) return prev;
 
         const next = { ...prev };

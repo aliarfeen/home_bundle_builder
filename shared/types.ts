@@ -26,6 +26,8 @@ export interface Product {
   billingPeriod?: BillingPeriod;
   /** Minimum quantity enforced while `requiredWithStepId` has other selections. */
   minQuantity?: number;
+  /** Maximum quantity per SKU, including per variant when the product has options. */
+  maxQuantity?: number;
   /** Step whose other selected products make this product required. */
   requiredWithStepId?: string;
 }

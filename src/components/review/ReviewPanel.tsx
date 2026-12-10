@@ -112,7 +112,7 @@ export function ReviewPanel({
                       return (
                         <li
                           key={item.key}
-                          className="flex items-center justify-between gap-3 py-2.5"
+                          className={`flex items-center justify-between py-2.5 ${isPlan ? 'gap-2 sm:gap-3' : 'gap-3'}`}
                         >
                           <div className="flex min-w-0 flex-1 items-center gap-2.5">
                             {!isPlan ? (
@@ -141,7 +141,7 @@ export function ReviewPanel({
                             <span
                               className={
                                 isPlan
-                                  ? 'text-[15px] leading-snug tracking-tight'
+                                  ? 'min-w-0 wrap-anywhere text-xs leading-snug tracking-tight sm:text-[15px]'
                                   : 'text-xs font-medium leading-snug text-text-primary'
                               }
                             >
@@ -149,16 +149,15 @@ export function ReviewPanel({
                             </span>
                           </div>
 
-                          {!isPlan && (
-                            <QuantityStepper
-                              size="sm"
-                              quantity={item.quantity}
-                              minQuantity={getMinQuantity(item.key)}
-                              onIncrement={() => onIncrement(item.key)}
-                              onDecrement={() => onDecrement(item.key)}
-                              itemName={item.displayName}
-                            />
-                          )}
+                          <QuantityStepper
+                            size="sm"
+                            quantity={item.quantity}
+                            minQuantity={getMinQuantity(item.key)}
+                            maxQuantity={item.product.maxQuantity}
+                            onIncrement={() => onIncrement(item.key)}
+                            onDecrement={() => onDecrement(item.key)}
+                            itemName={item.displayName}
+                          />
 
                           <div className="flex shrink-0 flex-col items-end whitespace-nowrap text-right md:min-w-[6.75rem] md:flex-row md:items-baseline md:justify-end md:gap-2 xl:min-w-[4rem] xl:flex-col xl:items-end xl:gap-0">
                             {hasOriginal && (
@@ -233,9 +232,11 @@ export function ReviewPanel({
 
             <div className="flex flex-1 flex-col items-end">
               <div className="flex w-full flex-col items-end md:flex-row md:items-center md:justify-between xl:flex-col xl:items-end">
-                <span className="rounded-md bg-brand-purple px-3 py-1 text-[11px] font-medium text-white md:text-xs xl:px-2.5 xl:py-0.5 xl:text-[11px]">
-                  {formatFinancingLabel(financing.label, totals.grandTotal, financing.months)}
-                </span>
+                {totals.oneTimeTotal > 0 && (
+                  <span className="rounded-md bg-brand-purple px-3 py-1 text-[11px] font-medium text-white md:text-xs xl:px-2.5 xl:py-0.5 xl:text-[11px]">
+                    {formatFinancingLabel(financing.label, totals.oneTimeTotal, financing.months)}
+                  </span>
+                )}
                 <div
                   className="mt-2 flex items-baseline gap-2 md:mt-0 xl:mt-2"
                   aria-live="polite"

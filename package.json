@@ -7,7 +7,7 @@
     "dev": "concurrently -n api,web -c blue,green \"tsx watch server/index.ts\" \"vite\"",
     "build": "tsc --noEmit && tsc -p tsconfig.server.json && vite build",
     "start": "node dist-server/server/index.js",
-    "test": "tsx --test src/utils/bundleCalculations.test.ts src/utils/savedSystem.test.ts"
+    "test": "tsx --test src/utils/bundleCalculations.test.ts src/utils/savedSystem.test.ts tests/savedSystemsApi.test.ts"
   },
   "dependencies": {
     "cors": "^2.8.5",

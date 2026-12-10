@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { applyQuantityMaximums, getMaxQuantityForKey } from '../../shared/quantities.js';
 import type { BundleConfig, Product } from '../../shared/types.js';
 import {
   applyRequiredProducts,
@@ -66,6 +67,7 @@ const mockProducts: Product[] = [
     price: 29.99,
     originalPrice: 39.99,
     billingPeriod: 'month',
+    maxQuantity: 1,
   },
 ];
 
@@ -76,6 +78,19 @@ test('quantity keys round-trip with and without variants', () => {
   assert.equal(getQuantityKey('doorbell'), 'doorbell');
   assert.deepEqual(parseQuantityKey('outdoor-cam:red'), { productId: 'outdoor-cam', variantId: 'red' });
   assert.deepEqual(parseQuantityKey('doorbell'), { productId: 'doorbell' });
+});
+
+test('saved quantities honor catalog maximums while preserving unrelated quantities', () => {
+  const saved = { 'pro-plan': 2, 'outdoor-cam:red': 3 };
+  assert.equal(getMaxQuantityForKey('pro-plan', mockProducts), 1);
+  assert.deepEqual(applyQuantityMaximums(mockProducts, saved), {
+    'pro-plan': 1,
+    'outdoor-cam:red': 3,
+  });
+  assert.equal(saved['pro-plan'], 2);
+
+  const withoutPlan = { 'outdoor-cam:red': 3 };
+  assert.deepEqual(applyQuantityMaximums(mockProducts, withoutPlan), withoutPlan);
 });
 
 test('spec example: add 2 Red, switch to Blue -> Blue reads 0, Red untouched and still in review', () => {
@@ -153,6 +168,7 @@ test('calculateTotals includes plan in bundle total and savings per Figma formul
   assert.equal(totals.totalSavings, 50);
   assert.equal(totals.shippingCost, 10);
   assert.equal(totals.grandTotal, 259.99);
+  assert.equal(totals.oneTimeTotal, 230);
   assert.equal(totals.hasShippableItems, true);
   assert.equal(totals.totalItemCount, 4);
 });
@@ -163,16 +179,20 @@ test('free shipping applies at the threshold', () => {
   assert.equal(totals.subtotal, 500);
   assert.equal(totals.shippingCost, 0);
   assert.equal(totals.grandTotal, 500);
+  assert.equal(totals.oneTimeTotal, 500);
   assert.equal(totals.originalTotal, 600);
   assert.equal(totals.totalSavings, 100);
 });
 
 test('no shipping is charged for an empty or plan-only system', () => {
-  assert.equal(calculateTotals([], shipping).shippingCost, 0);
+  const empty = calculateTotals([], shipping);
+  assert.equal(empty.shippingCost, 0);
+  assert.equal(empty.oneTimeTotal, 0);
   const planOnly = calculateTotals(buildReviewGroups(mockProducts, { 'pro-plan': 1 }), shipping);
   assert.equal(planOnly.shippingCost, 0);
   assert.equal(planOnly.hasShippableItems, false);
   assert.equal(planOnly.grandTotal, 29.99);
+  assert.equal(planOnly.oneTimeTotal, 0);
 });
 
 test('seeded bundleData.json initial state produces $209.87 total, $260.79 original, and $50.92 savings', () => {
@@ -186,6 +206,11 @@ test('seeded bundleData.json initial state produces $209.87 total, $260.79 origi
   assert.equal(totals.totalSavings, 50.92);
   assert.equal(totals.shippingCost, 0);
   assert.equal(totals.grandTotal, 209.87);
+  assert.equal(totals.oneTimeTotal, 199.88);
+  assert.equal(
+    formatFinancingLabel(data.financing.label, totals.oneTimeTotal, data.financing.months),
+    'as low as $16.66/mo'
+  );
 });
 
 test('required hub cannot drop below 1 while another sensor is selected', () => {

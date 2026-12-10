@@ -157,7 +157,8 @@
       "originalPrice": 12.99,
       "discountBadge": "Save 23%",
       "hasLearnMore": true,
-      "billingPeriod": "month"
+      "billingPeriod": "month",
+      "maxQuantity": 1
     },
     {
       "id": "wyze-sense-motion-sensor",
@@ -214,6 +215,6 @@
   },
   "financing": {
     "months": 12,
-    "label": "as low as $19.19/mo"
+    "label": "as low as {amount}/mo"
   }
 }

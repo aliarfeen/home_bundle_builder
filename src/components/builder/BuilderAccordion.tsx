@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import type { BuilderStep, Product } from '@shared/types';
 import { getQuantityKey } from '../../utils/bundleCalculations';
 import { ProductCard } from './ProductCard';
@@ -9,7 +10,7 @@ interface BuilderAccordionProps {
   openStepId: string;
   activeVariants: Record<string, string>;
   onToggleStep: (stepId: string) => void;
-  onNextStep: () => void;
+  onNextStep: () => string | undefined;
   onSelectVariant: (productId: string, variantId: string) => void;
   getItemQuantity: (productId: string, variantId?: string) => number;
   getMinQuantity: (key: string) => number;
@@ -46,6 +47,20 @@ export function BuilderAccordion({
   onDecrement,
   onLearnMore,
 }: BuilderAccordionProps) {
+  const nextStepToFocus = useRef<string | null>(null);
+
+  useLayoutEffect(() => {
+    if (nextStepToFocus.current !== openStepId) return;
+    nextStepToFocus.current = null;
+    const header = document.getElementById(`step-header-${openStepId}`);
+    header?.focus({ preventScroll: true });
+    header?.scrollIntoView({ block: 'start', inline: 'nearest' });
+  }, [openStepId]);
+
+  function advanceStep() {
+    nextStepToFocus.current = onNextStep() ?? null;
+  }
+
   return (
     <div className="space-y-3">
       {steps.map((step) => {
@@ -111,7 +126,7 @@ export function BuilderAccordion({
                   <div className="mt-6 flex justify-center">
                     <button
                       type="button"
-                      onClick={onNextStep}
+                      onClick={advanceStep}
                       className="rounded-lg border border-brand-purple bg-white px-6 py-2.5 text-xs font-semibold text-brand-purple transition-colors hover:bg-brand-purple hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-purple"
                     >
                       {step.nextButtonLabel}

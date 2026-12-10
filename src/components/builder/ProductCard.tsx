@@ -94,6 +94,7 @@ export function ProductCard({
             <QuantityStepper
               quantity={quantity}
               minQuantity={minQuantity}
+              maxQuantity={product.maxQuantity}
               onIncrement={onIncrement}
               onDecrement={onDecrement}
               itemName={stepperLabel}

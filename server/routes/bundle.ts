@@ -1,6 +1,8 @@
 import { Router, type Request, type Response } from 'express';
+import { randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { applyQuantityMaximums } from '../../shared/quantities.js';
 import type { BundleConfig, SavedSystemRecord } from '../../shared/types.js';
 
 const DATA_DIR = path.resolve(process.cwd(), 'server/data');
@@ -10,6 +12,7 @@ const SAVED_SYSTEMS_PATH = path.join(DATA_DIR, 'savedSystems.json');
 const MAX_ID_LENGTH = 100;
 
 export const bundleRouter = Router();
+let pendingSave = Promise.resolve();
 
 function isValidId(id: unknown): id is string {
   return typeof id === 'string' && id.length > 0 && id.length <= MAX_ID_LENGTH;
@@ -19,11 +22,14 @@ bundleRouter.get('/health', (_req: Request, res: Response) => {
   res.json({ status: 'ok' });
 });
 
+async function readBundleConfig(): Promise<BundleConfig> {
+  const raw = await fs.readFile(BUNDLE_DATA_PATH, 'utf-8');
+  return JSON.parse(raw) as BundleConfig;
+}
+
 bundleRouter.get('/bundle', async (_req: Request, res: Response) => {
   try {
-    const raw = await fs.readFile(BUNDLE_DATA_PATH, 'utf-8');
-    const data: BundleConfig = JSON.parse(raw);
-    res.json(data);
+    res.json(await readBundleConfig());
   } catch (error) {
     console.error('Failed to read bundleData.json:', error);
     res.status(500).json({ error: 'Failed to load bundle configuration' });
@@ -42,6 +48,33 @@ async function readSavedSystems(): Promise<Record<string, SavedSystemRecord>> {
   }
 }
 
+function saveSystem(record: SavedSystemRecord): Promise<SavedSystemRecord> {
+  // Each write must read the file after the previous replacement completes.
+  const save = pendingSave.then(async () => {
+    const systems = await readSavedSystems();
+    const existing = Object.hasOwn(systems, record.id) ? systems[record.id] : undefined;
+    if (existing && Date.parse(existing.savedAt) > Date.parse(record.savedAt)) {
+      return existing;
+    }
+
+    const next = { ...systems, [record.id]: record };
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    const tempPath = `${SAVED_SYSTEMS_PATH}.${randomUUID()}.tmp`;
+    try {
+      await fs.writeFile(tempPath, JSON.stringify(next, null, 2), 'utf-8');
+      await fs.rename(tempPath, SAVED_SYSTEMS_PATH);
+    } catch (error) {
+      await fs.rm(tempPath, { force: true }).catch((cleanupError) => {
+        console.error('Failed to remove temporary save file:', cleanupError);
+      });
+      throw error;
+    }
+    return record;
+  });
+  pendingSave = save.then(() => undefined, () => undefined);
+  return save;
+}
+
 bundleRouter.get('/saved-systems/:id', async (req: Request, res: Response) => {
   const { id } = req.params;
   if (!isValidId(id)) {
@@ -51,7 +84,7 @@ bundleRouter.get('/saved-systems/:id', async (req: Request, res: Response) => {
 
   try {
     const systems = await readSavedSystems();
-    const record = systems[id];
+    const record = Object.hasOwn(systems, id) ? systems[id] : undefined;
     if (!record) {
       res.status(404).json({ error: 'Saved system not found' });
       return;
@@ -107,21 +140,14 @@ bundleRouter.put('/saved-systems/:id', async (req: Request, res: Response) => {
       : new Date().toISOString();
 
   try {
-    const systems = await readSavedSystems();
-    const record: SavedSystemRecord = {
+    const config = await readBundleConfig();
+    const record = await saveSystem({
       id,
       version: 1,
-      quantities: sanitizedQuantities,
+      quantities: applyQuantityMaximums(config.products, sanitizedQuantities),
       activeVariants: sanitizedVariants,
       savedAt,
-    };
-    systems[id] = record;
-
-    await fs.mkdir(DATA_DIR, { recursive: true });
-    const tempPath = `${SAVED_SYSTEMS_PATH}.${process.pid}.${Date.now()}.tmp`;
-    await fs.writeFile(tempPath, JSON.stringify(systems, null, 2), 'utf-8');
-    await fs.rename(tempPath, SAVED_SYSTEMS_PATH);
-
+    });
     res.status(200).json(record);
   } catch (error) {
     console.error('Failed to save system:', error);

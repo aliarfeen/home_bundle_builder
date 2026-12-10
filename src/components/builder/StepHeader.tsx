@@ -107,7 +107,7 @@ export function StepHeader({
         onClick={onToggle}
         aria-expanded={isOpen}
         aria-controls={panelId}
-        className="w-full rounded-lg text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-purple"
+        className="w-full scroll-mt-6 rounded-lg text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-purple"
       >
         <div
           className={`border-b pb-1.5 text-[10px] font-semibold uppercase tracking-wider text-text-secondary ${

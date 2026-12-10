@@ -4,6 +4,8 @@ interface QuantityStepperProps {
   onDecrement: () => void;
   /** Decrement is disabled at or below this value. Defaults to 0. */
   minQuantity?: number;
+  /** Increment is disabled at or above this value. */
+  maxQuantity?: number;
   size?: 'sm' | 'md';
   itemName?: string;
 }
@@ -13,6 +15,7 @@ export function QuantityStepper({
   onIncrement,
   onDecrement,
   minQuantity = 0,
+  maxQuantity = Infinity,
   size = 'md',
   itemName = 'item',
 }: QuantityStepperProps) {
@@ -48,6 +51,7 @@ export function QuantityStepper({
       <button
         type="button"
         onClick={onIncrement}
+        disabled={quantity >= maxQuantity}
         aria-label={`Increase ${itemName} quantity`}
         className={`${baseButtonClass} text-brand-purple`}
       >

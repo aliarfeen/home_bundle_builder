@@ -5,6 +5,9 @@ import type {
   ProductVariant,
   ReviewCategory,
 } from '@shared/types';
+import { parseQuantityKey } from '@shared/quantities';
+
+export { getQuantityKey, parseQuantityKey } from '@shared/quantities';
 
 export const REVIEW_CATEGORY_ORDER: ReviewCategory[] = [
   'Cameras',
@@ -12,9 +15,6 @@ export const REVIEW_CATEGORY_ORDER: ReviewCategory[] = [
   'Accessories',
   'Plan',
 ];
-
-/** Separator between product id and variant id in quantity keys. */
-const KEY_SEPARATOR = ':';
 
 export interface ReviewLineItem {
   key: string;
@@ -40,6 +40,7 @@ export interface BundleTotals {
   totalSavings: number;
   shippingCost: number;
   grandTotal: number;
+  oneTimeTotal: number;
   hasShippableItems: boolean;
   totalItemCount: number;
 }
@@ -50,6 +51,7 @@ export const EMPTY_TOTALS: BundleTotals = {
   totalSavings: 0,
   shippingCost: 0,
   grandTotal: 0,
+  oneTimeTotal: 0,
   hasShippableItems: false,
   totalItemCount: 0,
 };
@@ -64,21 +66,6 @@ export function formatPrice(value: number): string {
 
 export function formatBillingSuffix(period?: BillingPeriod): string {
   return period === 'month' ? '/mo' : '';
-}
-
-export function getQuantityKey(productId: string, variantId?: string): string {
-  return variantId ? `${productId}${KEY_SEPARATOR}${variantId}` : productId;
-}
-
-export function parseQuantityKey(key: string): { productId: string; variantId?: string } {
-  const idx = key.indexOf(KEY_SEPARATOR);
-  if (idx === -1) {
-    return { productId: key };
-  }
-  return {
-    productId: key.slice(0, idx),
-    variantId: key.slice(idx + KEY_SEPARATOR.length),
-  };
 }
 
 export function getProductTotalQuantity(
@@ -213,6 +200,7 @@ export function calculateTotals(
 ): BundleTotals {
   let subtotal = 0;
   let originalTotal = 0;
+  let oneTimeSubtotal = 0;
   let shippableItemCount = 0;
   let totalItemCount = 0;
 
@@ -222,6 +210,7 @@ export function calculateTotals(
       originalTotal += item.lineOriginalTotal;
       totalItemCount += item.quantity;
       if (!item.billingPeriod) {
+        oneTimeSubtotal += item.lineTotal;
         shippableItemCount += item.quantity;
       }
     }
@@ -238,6 +227,7 @@ export function calculateTotals(
     !hasShippableItems || qualifiesForFreeShipping ? 0 : roundCurrency(shipping.price);
 
   const grandTotal = roundCurrency(subtotal + shippingCost);
+  const oneTimeTotal = roundCurrency(oneTimeSubtotal + shippingCost);
 
   return {
     subtotal,
@@ -245,18 +235,19 @@ export function calculateTotals(
     totalSavings,
     shippingCost,
     grandTotal,
+    oneTimeTotal,
     hasShippableItems,
     totalItemCount,
   };
 }
 
 /** Monthly financing amount for a one-time total. */
-export function calculateFinancingAmount(grandTotal: number, months: number): number {
-  if (months <= 0) return grandTotal;
-  return roundCurrency(grandTotal / months);
+export function calculateFinancingAmount(oneTimeTotal: number, months: number): number {
+  if (months <= 0) return oneTimeTotal;
+  return roundCurrency(oneTimeTotal / months);
 }
 
 /** Renders a financing label template such as "as low as {amount}/mo". */
-export function formatFinancingLabel(template: string, grandTotal: number, months: number): string {
-  return template.replace('{amount}', formatPrice(calculateFinancingAmount(grandTotal, months)));
+export function formatFinancingLabel(template: string, oneTimeTotal: number, months: number): string {
+  return template.replace('{amount}', formatPrice(calculateFinancingAmount(oneTimeTotal, months)));
 }
