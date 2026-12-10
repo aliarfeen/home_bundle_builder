@@ -140,7 +140,7 @@ test('review groups follow category order Cameras, Sensors, Accessories, Plan', 
   assert.deepEqual(groups.map((g) => g.category), ['Cameras', 'Sensors', 'Plan']);
 });
 
-test('recurring plan is excluded from the one-time total and reported separately', () => {
+test('calculateTotals includes plan in bundle total and savings per Figma formula', () => {
   const groups = buildReviewGroups(mockProducts, {
     'outdoor-cam:red': 2,
     'entry-sensor': 1,
@@ -148,32 +148,44 @@ test('recurring plan is excluded from the one-time total and reported separately
   });
   const totals = calculateTotals(groups, shipping);
 
-  assert.equal(totals.subtotal, 220);
-  assert.equal(totals.originalTotal, 260);
+  assert.equal(totals.subtotal, 249.99);
+  assert.equal(totals.originalTotal, 299.99);
+  assert.equal(totals.totalSavings, 50);
   assert.equal(totals.shippingCost, 10);
-  assert.equal(totals.grandTotal, 230);
-  assert.equal(totals.originalGrandTotal, 270);
-  assert.equal(totals.totalSavings, 40);
-  assert.equal(totals.recurringTotal, 29.99);
-  assert.equal(totals.recurringOriginalTotal, 39.99);
+  assert.equal(totals.grandTotal, 259.99);
+  assert.equal(totals.hasShippableItems, true);
   assert.equal(totals.totalItemCount, 4);
 });
 
-test('free shipping applies at the threshold and counts toward savings', () => {
+test('free shipping applies at the threshold', () => {
   const groups = buildReviewGroups(mockProducts, { 'outdoor-cam:red': 5 });
   const totals = calculateTotals(groups, shipping);
   assert.equal(totals.subtotal, 500);
   assert.equal(totals.shippingCost, 0);
   assert.equal(totals.grandTotal, 500);
-  assert.equal(totals.originalGrandTotal, 610);
-  assert.equal(totals.totalSavings, 110);
+  assert.equal(totals.originalTotal, 600);
+  assert.equal(totals.totalSavings, 100);
 });
 
 test('no shipping is charged for an empty or plan-only system', () => {
   assert.equal(calculateTotals([], shipping).shippingCost, 0);
   const planOnly = calculateTotals(buildReviewGroups(mockProducts, { 'pro-plan': 1 }), shipping);
   assert.equal(planOnly.shippingCost, 0);
-  assert.equal(planOnly.grandTotal, 0);
+  assert.equal(planOnly.hasShippableItems, false);
+  assert.equal(planOnly.grandTotal, 29.99);
+});
+
+test('seeded bundleData.json initial state produces $209.87 total, $260.79 original, and $50.92 savings', () => {
+  const raw = fs.readFileSync(path.resolve(process.cwd(), 'server/data/bundleData.json'), 'utf8');
+  const data = JSON.parse(raw) as BundleConfig;
+  const groups = buildReviewGroups(data.products, data.initialQuantities);
+  const totals = calculateTotals(groups, data.shipping);
+
+  assert.equal(totals.subtotal, 209.87);
+  assert.equal(totals.originalTotal, 260.79);
+  assert.equal(totals.totalSavings, 50.92);
+  assert.equal(totals.shippingCost, 0);
+  assert.equal(totals.grandTotal, 209.87);
 });
 
 test('required hub cannot drop below 1 while another sensor is selected', () => {

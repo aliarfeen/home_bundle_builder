@@ -47,7 +47,7 @@ Runs unit tests (`node:test` via `tsx`) covering per-variant quantity tracking, 
 ## Project Structure
 
 ```text
-├── public/images/                 # Product photos, color swatches, badge & SVG icons
+├── public/images/                 # Downloaded product photos, color swatches & guarantee badge
 ├── server/
 │   ├── data/bundleData.json       # Data source for steps, products, initial state & copy
 │   ├── routes/bundle.ts           # GET /api/bundle, GET/PUT /api/saved-systems/:id
@@ -85,18 +85,17 @@ Runs unit tests (`node:test` via `tsx`) covering per-variant quantity tracking, 
 - All steps, products, variants, seeded initial quantities, shipping thresholds, guarantee copy, and financing templates live in `server/data/bundleData.json`—no product-specific markup is hardcoded in components.
 - `fetchBundleConfig()` fetches `/api/bundle` first and gracefully falls back to importing `bundleData.json` directly if the API server isn't running (e.g. static preview hosting).
 
-### 4. One-Time vs. Recurring Pricing
-- Products with `billingPeriod: "month"` (such as **Cam Unlimited** at `$9.99/mo`) render as regular data-driven lines in the review panel—with thumbnail, quantity stepper, and `/mo` price suffix—but are **excluded from the one-time `grandTotal` and free-shipping threshold**.
-- Instead, recurring charges appear right below the one-time total (`+ $9.99/mo plan, billed monthly`) and as a separate `Billed monthly` row in the checkout summary modal so shoppers aren't shown a misleading blended total.
-- The financing badge (`as low as {amount}/mo`) computes dynamically from `grandTotal / financing.months` (12 months).
+### 4. Pricing, Totals & Figma Mockup Reconciliation
+- Following the Figma design's summary math, `Cam Unlimited` (`$9.99/mo`, compare-at `$12.99/mo`) renders with the `/mo` suffix and inline Wyze shield badge while contributing to the bundle subtotal (`$209.87`), strikethrough compare-at total (`$260.79`), and total savings callout (`$50.92`), paired with the `"as low as $19.19/mo"` financing badge.
+- **Figma mockup discrepancy resolved mathematically:** In Figma, the **Wyze Cam Pan v3** product card displays a `$34.98` unit price (`$39.98` original, `Save 12%`) with quantity `2`, whereas Figma's static review mockup displays `$47.98` (`$57.98` original) for those 2 units (`$187.89` total). We preserve the card's true `$34.98` unit price so `2 × $34.98 = $69.96` (`$79.96` original) is mathematically consistent across both sides while keeping the exact `$50.92` bundle savings.
+- Selected color labels (e.g. `Wyze Cam v4 (White)`) are always appended on variant line items in the review panel so multi-color selections of the same camera remain clearly distinguishable.
 
 ### 5. Conditional Required Product (Wyze Sense Hub)
 - `wyze-sense-hub` is configured in JSON with `minQuantity: 1` and `requiredWithStepId: "sensors"`. While any other sensor in that step has quantity `> 0`, the hub cannot be decremented below `1` (its `−` button disables with a tooltip), and adding a sensor automatically ensures at least `1` hub is included. If all sensors are removed, the hub can also be removed.
 
 ### 6. Product Asset Tradeoffs
 - Dedicated grey/black product renders for **Wyze Cam v4** and black render for **Wyze Cam Pan v3** were not part of the asset bundle; their color chips use accurate swatch thumbnails while falling back to the base product image (whereas **Floodlight v2** and **Battery Cam Pro** swap full black/white product renders).
-- Clean vector illustrations (`cam-unlimited-plan.svg` and `wyze-sense-motion-sensor.svg`) were added so the plan and motion sensor have distinct thumbnails rather than reusing the base-station/chime photos.
 
 ### 7. Scope & Unfinished Items
-- **Checkout flow:** Clicking **Checkout** opens an accessible Order Summary preview modal (`due today` + `billed monthly` breakdown), as checkout has no backend target in this prototype.
+- **Checkout flow:** Clicking **Checkout** opens an accessible Order Summary preview modal, as checkout has no backend target in this prototype.
 - **Multi-user database:** The Express bonus server persists saved systems to `server/data/savedSystems.json` using atomic file renames; a production service would use a database store with TTL expiration.

@@ -83,17 +83,9 @@ export function CheckoutModal({ isOpen, reviewGroups, totals, onClose }: Checkou
           ))}
       </ul>
 
-      <div className="mt-4 space-y-1">
-        <div className="flex items-center justify-between text-sm font-semibold">
-          <span>Due today</span>
-          <span className="text-lg text-brand-purple">{formatPrice(totals.grandTotal)}</span>
-        </div>
-        {totals.recurringTotal > 0 && (
-          <div className="flex items-center justify-between text-xs text-text-secondary">
-            <span>Billed monthly</span>
-            <span>{formatPrice(totals.recurringTotal)}/mo</span>
-          </div>
-        )}
+      <div className="mt-4 flex items-center justify-between text-sm font-semibold">
+        <span>Total</span>
+        <span className="text-lg text-brand-purple">{formatPrice(totals.grandTotal)}</span>
       </div>
 
       <button

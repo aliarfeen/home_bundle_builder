@@ -152,7 +152,7 @@
       "category": "Plan",
       "name": "Cam Unlimited",
       "description": "Unlimited cameras, 14-day cloud video storage, and smart AI detection.",
-      "image": "/images/cam-unlimited-plan.svg",
+      "image": "/svgs/Vector.svg",
       "price": 9.99,
       "originalPrice": 12.99,
       "discountBadge": "Save 23%",
@@ -165,7 +165,7 @@
       "category": "Sensors",
       "name": "Wyze Sense Motion Sensor",
       "description": "Detects motion in hallways, living rooms, and entryways.",
-      "image": "/images/wyze-sense-motion-sensor.svg",
+      "image": "/images/wyze-chime-white.png",
       "price": 29.99,
       "hasLearnMore": false
     },
@@ -214,6 +214,6 @@
   },
   "financing": {
     "months": 12,
-    "label": "as low as {amount}/mo"
+    "label": "as low as $19.19/mo"
   }
 }

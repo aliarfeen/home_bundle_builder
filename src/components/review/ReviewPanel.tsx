@@ -38,6 +38,20 @@ const SAVE_MESSAGES: Partial<Record<SaveStatus, { text: string; className: strin
   },
 };
 
+function renderPlanLabel(name: string) {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length <= 1) {
+    return <span className="font-bold text-brand-purple">{name}</span>;
+  }
+  const accent = parts.pop();
+  return (
+    <>
+      <span className="font-bold text-text-primary">{parts.join(' ')}</span>{' '}
+      <span className="font-bold text-brand-purple">{accent}</span>
+    </>
+  );
+}
+
 export function ReviewPanel({
   reviewGroups,
   totals,
@@ -51,9 +65,8 @@ export function ReviewPanel({
   onCheckout,
   onSaveSystem,
 }: ReviewPanelProps) {
-  const hasShippableItems = totals.subtotal > 0 || totals.originalTotal > 0;
+  const { hasShippableItems } = totals;
   const isFreeShipping = hasShippableItems && totals.shippingCost === 0;
-  const recurringSuffix = formatBillingSuffix('month');
   const saveMessage = SAVE_MESSAGES[saveStatus];
 
   return (
@@ -92,6 +105,7 @@ export function ReviewPanel({
 
                   <ul className="divide-y divide-divider">
                     {group.items.map((item) => {
+                      const isPlan = group.category === 'Plan';
                       const suffix = formatBillingSuffix(item.billingPeriod);
                       const hasOriginal = item.lineOriginalTotal > item.lineTotal;
 
@@ -101,26 +115,50 @@ export function ReviewPanel({
                           className="flex items-center justify-between gap-3 py-2.5"
                         >
                           <div className="flex min-w-0 flex-1 items-center gap-2.5">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white p-1">
-                              <img
-                                src={item.displayImage}
-                                alt=""
-                                className="h-full w-full object-contain"
-                              />
-                            </div>
-                            <span className="text-xs font-medium leading-snug text-text-primary">
-                              {item.displayName}
+                            {!isPlan ? (
+                              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-white p-1">
+                                <img
+                                  src={item.displayImage}
+                                  alt=""
+                                  className="h-full w-full object-contain"
+                                />
+                              </div>
+                            ) : (
+                              <span
+                                aria-hidden="true"
+                                className="relative inline-flex h-[22px] w-[19px] shrink-0 items-center justify-center"
+                              >
+                                <img
+                                  src={item.displayImage}
+                                  alt=""
+                                  className="h-full w-full object-contain"
+                                />
+                                <span className="-mt-0.5 text-[4.5px] font-extrabold tracking-[0.06em] text-[#0046C7]">
+                                  WYZE
+                                </span>
+                              </span>
+                            )}
+                            <span
+                              className={
+                                isPlan
+                                  ? 'text-[15px] leading-snug tracking-tight'
+                                  : 'text-xs font-medium leading-snug text-text-primary'
+                              }
+                            >
+                              {isPlan ? renderPlanLabel(item.displayName) : item.displayName}
                             </span>
                           </div>
 
-                          <QuantityStepper
-                            size="sm"
-                            quantity={item.quantity}
-                            minQuantity={getMinQuantity(item.key)}
-                            onIncrement={() => onIncrement(item.key)}
-                            onDecrement={() => onDecrement(item.key)}
-                            itemName={item.displayName}
-                          />
+                          {!isPlan && (
+                            <QuantityStepper
+                              size="sm"
+                              quantity={item.quantity}
+                              minQuantity={getMinQuantity(item.key)}
+                              onIncrement={() => onIncrement(item.key)}
+                              onDecrement={() => onDecrement(item.key)}
+                              itemName={item.displayName}
+                            />
+                          )}
 
                           <div className="flex shrink-0 flex-col items-end whitespace-nowrap text-right md:min-w-[6.75rem] md:flex-row md:items-baseline md:justify-end md:gap-2 xl:min-w-[4rem] xl:flex-col xl:items-end xl:gap-0">
                             {hasOriginal && (
@@ -147,21 +185,11 @@ export function ReviewPanel({
           {/* Shipping Row */}
           <div className="mt-4 flex items-center justify-between border-t border-brand-border pt-4">
             <div className="flex items-center gap-2.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-md bg-white text-savings-green">
-                <svg
-                  className="h-4 w-4"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.75"
-                  aria-hidden="true"
-                >
-                  <path d="M3 7h11v10H3z" />
-                  <path d="M14 10h4l3 3v4h-7v-7z" />
-                  <circle cx="7.5" cy="17.5" r="1.5" />
-                  <circle cx="17.5" cy="17.5" r="1.5" />
-                </svg>
-              </div>
+              <img
+                src="/svgs/Wyze%20Sense%20Keypad.svg"
+                alt=""
+                className="h-9 w-9 shrink-0"
+              />
               <span className="text-xs font-medium text-text-primary">{shipping.label}</span>
             </div>
 
@@ -212,10 +240,10 @@ export function ReviewPanel({
                   className="mt-2 flex items-baseline gap-2 md:mt-0 xl:mt-2"
                   aria-live="polite"
                 >
-                  {totals.originalGrandTotal > totals.grandTotal && (
+                  {totals.originalTotal > totals.subtotal && (
                     <span className="text-sm font-medium text-text-muted line-through md:text-lg xl:text-sm">
                       <span className="sr-only">Original price </span>
-                      {formatPrice(totals.originalGrandTotal)}
+                      {formatPrice(totals.originalTotal)}
                     </span>
                   )}
                   <span className="text-2xl font-bold tracking-tight text-brand-purple md:text-[28px] xl:text-2xl">
@@ -224,13 +252,6 @@ export function ReviewPanel({
                   </span>
                 </div>
               </div>
-
-              {totals.recurringTotal > 0 && (
-                <div className="mt-1 text-[11px] font-medium text-text-secondary">
-                  + {formatPrice(totals.recurringTotal)}
-                  {recurringSuffix} plan, billed monthly
-                </div>
-              )}
             </div>
           </div>
 

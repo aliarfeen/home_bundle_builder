@@ -35,20 +35,12 @@ export interface ReviewGroup {
 }
 
 export interface BundleTotals {
-  /** One-time items only. */
   subtotal: number;
-  /** One-time items at compare-at prices. */
   originalTotal: number;
-  /** One-time savings (compare-at minus active). */
   totalSavings: number;
   shippingCost: number;
-  /** One-time subtotal + shipping. */
   grandTotal: number;
-  /** One-time grand total before discounts (incl. full shipping price). */
-  originalGrandTotal: number;
-  /** Sum of recurring (e.g. monthly) line totals. */
-  recurringTotal: number;
-  recurringOriginalTotal: number;
+  hasShippableItems: boolean;
   totalItemCount: number;
 }
 
@@ -58,9 +50,7 @@ export const EMPTY_TOTALS: BundleTotals = {
   totalSavings: 0,
   shippingCost: 0,
   grandTotal: 0,
-  originalGrandTotal: 0,
-  recurringTotal: 0,
-  recurringOriginalTotal: 0,
+  hasShippableItems: false,
   totalItemCount: 0,
 };
 
@@ -223,41 +213,31 @@ export function calculateTotals(
 ): BundleTotals {
   let subtotal = 0;
   let originalTotal = 0;
-  let recurringTotal = 0;
-  let recurringOriginalTotal = 0;
-  let oneTimeItemCount = 0;
+  let shippableItemCount = 0;
   let totalItemCount = 0;
 
   for (const group of reviewGroups) {
     for (const item of group.items) {
+      subtotal += item.lineTotal;
+      originalTotal += item.lineOriginalTotal;
       totalItemCount += item.quantity;
-      if (item.billingPeriod) {
-        recurringTotal += item.lineTotal;
-        recurringOriginalTotal += item.lineOriginalTotal;
-      } else {
-        subtotal += item.lineTotal;
-        originalTotal += item.lineOriginalTotal;
-        oneTimeItemCount += item.quantity;
+      if (!item.billingPeriod) {
+        shippableItemCount += item.quantity;
       }
     }
   }
 
   subtotal = roundCurrency(subtotal);
   originalTotal = roundCurrency(originalTotal);
-  recurringTotal = roundCurrency(recurringTotal);
-  recurringOriginalTotal = roundCurrency(recurringOriginalTotal);
+  const totalSavings = roundCurrency(Math.max(0, originalTotal - subtotal));
 
-  const hasShippableItems = oneTimeItemCount > 0;
+  const hasShippableItems = shippableItemCount > 0;
   const qualifiesForFreeShipping =
     shipping.freeThreshold !== undefined && subtotal >= shipping.freeThreshold;
   const shippingCost =
     !hasShippableItems || qualifiesForFreeShipping ? 0 : roundCurrency(shipping.price);
 
   const grandTotal = roundCurrency(subtotal + shippingCost);
-  const originalGrandTotal = roundCurrency(
-    originalTotal + (hasShippableItems ? shipping.price : 0)
-  );
-  const totalSavings = roundCurrency(Math.max(0, originalGrandTotal - grandTotal));
 
   return {
     subtotal,
@@ -265,9 +245,7 @@ export function calculateTotals(
     totalSavings,
     shippingCost,
     grandTotal,
-    originalGrandTotal,
-    recurringTotal,
-    recurringOriginalTotal,
+    hasShippableItems,
     totalItemCount,
   };
 }

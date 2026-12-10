@@ -99,7 +99,7 @@ export function ProductCard({
               itemName={stepperLabel}
             />
 
-            <div className="flex items-baseline gap-1.5 whitespace-nowrap text-right">
+            <div className="flex items-baseline gap-1.5 whitespace-nowrap text-right xl:flex-col xl:items-end xl:gap-0">
               {hasOriginalPrice && (
                 <span className="text-[11px] font-medium text-price-strike line-through lg:text-xs">
                   <span className="sr-only">Was </span>
