@@ -1,0 +1,6 @@
+node_modules/
+dist/
+dist-server/
+server/data/savedSystems.json
+*.log
+.DS_Store

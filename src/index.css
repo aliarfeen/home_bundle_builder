@@ -1,0 +1,31 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+
+  /* Brand */
+  --color-brand-purple: #5229CE;
+  --color-brand-purple-hover: #4420B0;
+  --color-brand-tint: #F1F3FF;
+  --color-brand-border: #D9DCF5;
+
+  /* Text */
+  --color-text-primary: #1B1D21;
+  --color-text-secondary: #5C606C;
+  --color-text-muted: #8A8F9E;
+
+  /* Status */
+  --color-savings-green: #18A974;
+  --color-price-strike: #E25B45;
+
+  /* Surfaces & borders */
+  --color-border-default: #E5E7EB;
+  --color-border-hover: #C9CEDB;
+  --color-divider: #E2E5F5;
+  --color-surface-muted: #F5F6FA;
+  --color-surface-muted-hover: #EBEDF5;
+}
+
+body {
+  font-family: var(--font-sans);
+}
